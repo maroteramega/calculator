@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>آلة حاسبة علمية — fx-991ES</title>
+<meta name="theme-color" content="#0b0f14">
+<meta name="description" content="آلة حاسبة علمية بثوابت وفيزياء وتحويلات وحدات">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#080c11; --panel:#0f151d; --key:#161e28; --key2:#1d2733; --line:#23303f;
+  --txt:#e8eff8; --dim:#8fa4b8; --acc:#3ddc84; --acc2:#4aa8ff; --warn:#ffb454; --bad:#ff6b6b;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Kufi Arabic",sans-serif;
+  user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+
+/* ---------- status bar ---------- */
+#status{display:flex;align-items:center;gap:8px;padding:6px 12px 2px;font-size:11px;color:var(--dim);min-height:24px;flex:0 0 auto}
+#status .chip{padding:1px 7px;border-radius:20px;border:1px solid var(--line);font-weight:600;letter-spacing:.4px}
+#status .on{color:#0a1016;background:var(--acc);border-color:var(--acc)}
+#status .onA{color:#0a1016;background:var(--acc2);border-color:var(--acc2)}
+#status .spacer{flex:1}
+#aboutBtn{font:inherit;font-size:14px;line-height:1;padding:3px 8px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--dim)}
+#installBtn{display:none;font:inherit;font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--acc);
+  background:transparent;color:var(--acc);font-weight:700}
+#installBtn.show{display:inline-block}
+
+/* ---------- display ---------- */
+#display{flex:0 0 auto;padding:4px 12px 8px;display:flex;flex-direction:column;gap:2px;min-height:96px}
+#expr{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(15px,4.6vw,21px);
+  line-height:1.35;min-height:1.4em;max-height:4.1em;overflow-y:auto;overflow-x:hidden;word-break:break-all;
+  text-align:left;color:var(--txt)}
+#expr .caret{display:inline-block;width:2px;height:1em;background:var(--acc);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#expr .ph{color:#4d6070}
+#res{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(22px,7.4vw,34px);
+  text-align:right;color:var(--acc);min-height:1.25em;line-height:1.25;word-break:break-all;overflow:hidden}
+#res.preview{color:#6f8ba3}
+#caption{font-size:11px;color:var(--dim);text-align:right;min-height:14px}
+
+/* ---------- keypad ---------- */
+#pad{flex:1 1 auto;display:flex;flex-direction:column;gap:5px;padding:0 6px 6px;min-height:0}
+.row{flex:1 1 0;display:grid;gap:5px;min-height:0}
+.r5{grid-template-columns:repeat(5,1fr)}
+.r6{grid-template-columns:repeat(6,1fr)}
+.key{position:relative;border:1px solid var(--line);border-radius:11px;background:var(--key);color:var(--txt);
+  font:inherit;font-size:clamp(12px,4vw,19px);font-weight:600;padding:0;min-height:0;min-width:0;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;cursor:pointer}
+.key:active{background:#2a3949;transform:scale(.97)}
+.key .sfx{font-size:clamp(6.5px,2.1vw,10px);color:#7fa8cc;font-weight:500;min-height:.9em;letter-spacing:.2px}
+.key .lbl{font-size:clamp(12px,4vw,19px)}
+.key .lbl.sm{font-size:clamp(10px,3.2vw,15px)}
+.key.fn{background:#0d141c}
+.key.num{background:#1b2531}
+.key.op{background:#20303f;color:#cfe6ff}
+.key.del{background:#2a2116;color:var(--warn)}
+.key.ac{background:#301a1d;color:#ff9a9a}
+.key.eq{background:#12402c;border-color:#1f7a4f;color:#8cf3bb}
+.key.shift{background:#111a12;color:#9fe6b3}
+.key.shift.act{background:var(--acc);color:#08120c;border-color:var(--acc)}
+.key.alpha.act{background:var(--acc2);color:#06121d;border-color:var(--acc2)}
+.key.pad{background:#0d141c;font-size:clamp(11px,3.6vw,16px);color:#a9c4da}
+.key.wide{grid-column:span 2}
+
+/* ---------- sheets ---------- */
+.sheet{position:fixed;inset:0;background:rgba(3,6,9,.6);display:none;z-index:40}
+.sheet.open{display:block}
+.sheet .card{position:absolute;left:0;right:0;bottom:0;max-height:78dvh;background:var(--panel);
+  border-top:1px solid var(--line);border-radius:18px 18px 0 0;display:flex;flex-direction:column;
+  padding-bottom:env(safe-area-inset-bottom)}
+.sheet header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.sheet h2{margin:0;font-size:15px;flex:1;direction:rtl;text-align:right}
+.sheet .x{background:#1b2531;border:1px solid var(--line);color:var(--txt);border-radius:9px;width:32px;height:32px;font-size:16px}
+.sheet .body{overflow-y:auto;padding:6px 10px 18px;direction:rtl}
+.item{display:flex;align-items:center;gap:10px;padding:9px 8px;border-bottom:1px solid #17202b;cursor:pointer}
+.item:active{background:#16202b}
+.item .n{width:22px;color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums}
+.item .sym{min-width:52px;color:var(--acc);font-weight:700;font-size:14px;direction:ltr;text-align:left}
+.item .ar{flex:1;font-size:13px;color:var(--txt)}
+.item .val{font-size:11px;color:var(--dim);direction:ltr;font-family:ui-monospace,Menlo,monospace;max-width:45%;text-align:left;word-break:break-all}
+.item .unit{font-size:11px;color:#6f8ba3;direction:ltr}
+.btnrow{display:flex;gap:8px;padding:10px 6px;flex-wrap:wrap}
+.btnrow button{flex:1;min-width:120px;padding:12px;border-radius:11px;border:1px solid var(--line);background:#1b2531;color:var(--txt);font:inherit;font-size:13px}
+.btnrow button.danger{background:#301a1d;color:#ff9a9a;border-color:#5b2b2f}
+.hint{font-size:11px;color:var(--dim);padding:6px 8px;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:#18222d;color:var(--txt);border:1px solid var(--line);padding:8px 14px;border-radius:20px;font-size:12px;
+  opacity:0;transition:.25s;z-index:60;pointer-events:none;direction:rtl;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div id="status">
+  <span class="chip" id="chipAngle">DEG</span>
+  <span class="chip" id="chipShift">SHIFT</span>
+  <span class="chip" id="chipAlpha">ALPHA</span>
+  <span class="chip" id="chipMem">M</span>
+  <span class="spacer"></span>
+  <button id="installBtn">ثبّت التطبيق</button>
+  <button id="aboutBtn" title="عن التطبيق">ⓘ</button>
+</div>
+
+<div id="display">
+  <div id="expr"></div>
+  <div id="caption"></div>
+  <div id="res"></div>
+</div>
+
+<div id="pad"></div>
+
+<div class="sheet" id="sheet">
+  <div class="card">
+    <header><h2 id="sheetTitle"></h2><button class="x" id="sheetClose">✕</button></header>
+    <div class="body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var STORE_KEY = 'calc-state-v1';
+  var S = {
+    expr: '', caret: 0, ans: 0, mem: 0, vars: {},
+    angle: 'DEG', shift: false, alpha: false, ins: false,
+    disp: 0,            // 0 decimal, 1 improper fraction, 2 mixed fraction
+    eng: false,
+    solved: false,
+    history: [],
+    histPos: -1,
+    caption: ''
+  };
+
+  /* ------------------------- persistence ------------------------- */
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        expr: S.expr, caret: S.caret, ans: S.ans, mem: S.mem, vars: S.vars,
+        angle: S.angle, disp: S.disp, history: S.history.slice(0, 30), caption: S.caption
+      }));
+    } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (typeof o.expr === 'string') S.expr = o.expr;
+      if (typeof o.caret === 'number') S.caret = Math.min(o.caret, S.expr.length);
+      if (typeof o.ans === 'number') S.ans = o.ans;
+      if (typeof o.mem === 'number') S.mem = o.mem;
+      if (o.vars && typeof o.vars === 'object') S.vars = o.vars;
+      if (o.angle === 'DEG' || o.angle === 'RAD') S.angle = o.angle;
+      if (typeof o.disp === 'number') S.disp = o.disp;
+      if (Array.isArray(o.history)) S.history = o.history;
+      if (typeof o.caption === 'string') S.caption = o.caption;
+    } catch (e) {}
+  }
+
+  /* ------------------------- helpers ------------------------- */
+  function $(id) { return document.getElementById(id); }
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 1700);
+  }
+  function insert(text) {
+    if (S.solved && /^[+\-×÷^]$/.test(text)) { S.expr = 'Ans'; S.caret = 3; S.solved = false; S.caption = ''; }
+    else if (S.solved && /^[0-9.(]$/.test(text.charAt(0))) { S.expr = ''; S.caret = 0; S.solved = false; S.caption = ''; }
+    S.solved = false;
+    if (S.ins && S.caret < S.expr.length) {
+      S.expr = S.expr.slice(0, S.caret) + text + S.expr.slice(S.caret + 1);
+      S.caret += text.length;
+    } else {
+      S.expr = S.expr.slice(0, S.caret) + text + S.expr.slice(S.caret);
+      S.caret += text.length;
+    }
+    render();
+  }
+  function backspace() {
+    S.solved = false;
+    if (S.caret > 0) { S.expr = S.expr.slice(0, S.caret - 1) + S.expr.slice(S.caret); S.caret--; }
+    render();
+  }
+  function evaluateNow() {
+    return Calc.evaluate(S.expr, { angle: S.angle, ans: S.ans, vars: S.vars });
+  }
+  function currentValue() {
+    if (!S.expr.trim()) return S.ans;
+    try { return evaluateNow(); } catch (e) { return S.ans; }
+  }
+  function resultText(v) {
+    if (S.disp === 1) { var f = Calc.fracString(v, false); if (f) return f; }
+    if (S.disp === 2) { var m = Calc.fracString(v, true); if (m) return m; }
+    if (S.eng) {
+      if (v === 0) return '0';
+      var e = Math.floor(Math.log10(Math.abs(v)) / 3) * 3;
+      return Calc.fmt(v / Math.pow(10, e)) + '×10' + Calc.sup(e);
+    }
+    return Calc.fmt(v);
+  }
+
+  /* ------------------------- rendering ------------------------- */
+  function render() {
+    var expr = S.expr;
+    var html = '';
+    if (!expr) {
+      html = '<span class="ph">0</span><span class="caret"></span>';
+    } else {
+      html = esc(expr.slice(0, S.caret)) + '<span class="caret"></span>' + esc(expr.slice(S.caret));
+    }
+    $('expr').innerHTML = html;
+    var r = $('res');
+    $('caption').textContent = S.caption || '';
+    if (S.solved && S.lastShown) {
+      r.textContent = S.lastShown; r.className = '';
+    } else if (!expr.trim()) {
+      r.textContent = Calc.fmt(S.ans); r.className = 'preview';
+    } else {
+      try { r.textContent = resultText(evaluateNow()); r.className = 'preview'; }
+      catch (e) { r.textContent = ''; r.className = 'preview'; }
+    }
+    $('chipAngle').textContent = S.angle;
+    $('chipShift').classList.toggle('on', S.shift);
+    $('chipAlpha').classList.toggle('onA', S.alpha);
+    $('chipMem').style.opacity = S.mem ? 1 : .35;
+    var sk = document.querySelectorAll('.key.shift')[0];
+    if (sk) sk.classList.toggle('act', S.shift);
+    var ak = document.querySelectorAll('.key.alpha')[0];
+    if (ak) ak.classList.toggle('act', S.alpha);
+  }
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* ------------------------- key definitions ------------------------- */
+  // k: id, l: main label, s: shift label, a: alpha label, c: extra class, f: handler
+  var ROWS = [
+    { cls: 'r5', keys: [
+      { k: 'shift', l: 'SHIFT', c: 'shift', f: function () { S.shift = !S.shift; S.alpha = false; render(); } },
+      { k: 'alpha', l: 'ALPHA', c: 'alpha', f: function () { S.alpha = !S.alpha; S.shift = false; render(); } },
+      { k: 'up', l: '▲', c: 'pad', s: 'REPLAY', f: function () { histNav(-1); } },
+      { k: 'mode', l: 'MODE', s: 'SETUP', c: 'fn', f: function () { if (S.shift) { S.shift = false; render(); openSettings(); } else { S.angle = S.angle === 'DEG' ? 'RAD' : 'DEG'; toast(S.angle === 'DEG' ? 'الوضع: درجات DEG' : 'الوضع: راديان RAD'); render(); } } },
+      { k: 'on', l: 'ON', s: 'OFF', c: 'fn', f: function () { allOff(); } }
+    ]},
+    { cls: 'r6', keys: [
+      { k: 'calc', l: 'CALC', c: 'fn', f: function () { equals(); } },
+      { k: 'frac', l: '½', c: 'fn', s: 'a b/c', f: function () { insertFrac(); } },
+      { k: 'left', l: '◀', c: 'pad', f: function () { if (S.caret > 0) { S.caret--; render(); } } },
+      { k: 'down', l: '▼', c: 'pad', f: function () { histNav(1); } },
+      { k: 'right', l: '▶', c: 'pad', f: function () { if (S.caret < S.expr.length) { S.caret++; render(); } } },
+      { k: 'inv', l: 'x⁻¹', c: 'fn', s: 'x!', f: function () { if (S.shift) { S.shift = false; insert('!'); } else insert('^(-1)'); } }
+    ]},
+    { cls: 'r6', keys: [
+      { k: 'sqrt', l: '√', c: 'fn', s: '∛', f: function () { if (S.shift) { S.shift = false; insert('∛('); } else insert('√('); } },
+      { k: 'sq', l: 'x²', c: 'fn', s: 'x³', f: function () { if (S.shift) { S.shift = false; insert('^3'); } else insert('^2'); } },
+      { k: 'pow', l: 'x^', c: 'fn', s: 'ˣ√', f: function () { if (S.shift) { S.shift = false; insert('^(1/'); } else insert('^'); } },
+      { k: 'log', l: 'log', c: 'fn', s: '10ˣ', a: 'log▫', f: function () { if (S.shift) { S.shift = false; insert('10^('); } else if (S.alpha) { S.alpha = false; insert('log('); } else insert('log('); } },
+      { k: 'ln', l: 'ln', c: 'fn', s: 'eˣ', f: function () { if (S.shift) { S.shift = false; insert('e^('); } else insert('ln('); } },
+      { k: 'logbase', l: 'log▫', c: 'fn', s: 'log_ab', f: function () { insert('log('); } }
+    ]},
+    { cls: 'r6', keys: [
+      { k: 'neg', l: '(−)', c: 'fn', a: 'A', f: function () { if (S.alpha) { S.alpha = false; letter('A'); } else insert('-'); } },
+      { k: 'dms', l: '°′″', c: 'fn', a: 'B', f: function () { if (S.alpha) { S.alpha = false; letter('B'); } else insert('°'); } },
+      { k: 'hyp', l: 'hyp', c: 'fn', a: 'C', s: 'sinh', f: function () { if (S.alpha) { S.alpha = false; letter('C'); } else if (S.shift) { S.shift = false; insert('asinh('); } else insert('sinh('); } },
+      { k: 'sin', l: 'sin', c: 'fn', s: 'sin⁻¹', a: 'D', f: function () { if (S.alpha) { S.alpha = false; letter('D'); } else if (S.shift) { S.shift = false; insert('asin('); } else insert('sin('); } },
+      { k: 'cos', l: 'cos', c: 'fn', s: 'cos⁻¹', a: 'E', f: function () { if (S.alpha) { S.alpha = false; letter('E'); } else if (S.shift) { S.shift = false; insert('acos('); } else insert('cos('); } },
+      { k: 'tan', l: 'tan', c: 'fn', s: 'tan⁻¹', a: 'F', f: function () { if (S.alpha) { S.alpha = false; letter('F'); } else if (S.shift) { S.shift = false; insert('atan('); } else insert('tan('); } }
+    ]},
+    { cls: 'r6', keys: [
+      { k: 'rcl', l: 'RCL', c: 'fn', s: 'STO', f: function () { if (S.shift) { S.shift = false; storeVar(); } else recallVar(); } },
+      { k: 'eng', l: 'ENG', c: 'fn', s: '←ENG', f: function () { S.eng = !S.eng; toast(S.eng ? 'صيغة هندسية ENG' : 'عرض عادي'); render(); } },
+      { k: 'lp', l: '(', c: 'op', s: '%', a: 'X', f: function () { if (S.alpha) { S.alpha = false; letter('X'); } else if (S.shift) { S.shift = false; insert('%'); } else insert('('); } },
+      { k: 'rp', l: ')', c: 'op', a: 'Y', s: ',', f: function () { if (S.alpha) { S.alpha = false; letter('Y'); } else if (S.shift) { S.shift = false; insert(','); } else insert(')'); } },
+      { k: 'sd', l: 'S⇔D', c: 'fn', s: 'a b/c', a: 'M', f: function () { if (S.alpha) { S.alpha = false; letter('M'); } else sdc(); } },
+      { k: 'mplus', l: 'M+', c: 'fn', s: 'M−', f: function () { memOp(S.shift ? -1 : 1); } }
+    ]},
+    { cls: 'r5', keys: [
+      { k: '7', l: '7', c: 'num', s: 'CONST', f: function () { if (S.shift) { S.shift = false; render(); openConstants(); } else insert('7'); } },
+      { k: '8', l: '8', c: 'num', s: 'CONV', f: function () { if (S.shift) { S.shift = false; render(); openConversions(); } else insert('8'); } },
+      { k: '9', l: '9', c: 'num', s: 'CLR', f: function () { if (S.shift) { S.shift = false; render(); openClear(); } else insert('9'); } },
+      { k: 'del', l: 'DEL', c: 'del', s: 'INS', f: function () { if (S.shift) { S.shift = false; S.ins = !S.ins; toast(S.ins ? 'وضع الإدخال INS' : 'وضع عادي'); render(); } else backspace(); } },
+      { k: 'ac', l: 'AC', c: 'ac', s: 'RESET', f: function () { if (S.shift) { S.shift = false; openClear(); } else { S.expr = ''; S.caret = 0; S.solved = false; S.caption = ''; S.lastShown = ''; S.disp = 0; render(); } } }
+    ]},
+    { cls: 'r5', keys: [
+      { k: '4', l: '4', c: 'num', f: function () { insert('4'); } },
+      { k: '5', l: '5', c: 'num', f: function () { insert('5'); } },
+      { k: '6', l: '6', c: 'num', f: function () { insert('6'); } },
+      { k: 'mul', l: '×', c: 'op', f: function () { insert('×'); } },
+      { k: 'div', l: '÷', c: 'op', f: function () { insert('÷'); } }
+    ]},
+    { cls: 'r5', keys: [
+      { k: '1', l: '1', c: 'num', f: function () { insert('1'); } },
+      { k: '2', l: '2', c: 'num', f: function () { insert('2'); } },
+      { k: '3', l: '3', c: 'num', f: function () { insert('3'); } },
+      { k: 'add', l: '+', c: 'op', f: function () { insert('+'); } },
+      { k: 'sub', l: '−', c: 'op', f: function () { insert('-'); } }
+    ]},
+    { cls: 'r5', keys: [
+      { k: '0', l: '0', c: 'num', f: function () { insert('0'); } },
+      { k: 'dot', l: '.', c: 'num', f: function () { insert('.'); } },
+      { k: 'exp', l: '×10ˣ', c: 'num', f: function () { insert('×10^('); } },
+      { k: 'ans', l: 'Ans', c: 'num', f: function () { insert('Ans'); } },
+      { k: 'eq', l: '=', c: 'eq', f: function () { equals(); } }
+    ]}
+  ];
+
+  function buildPad() {
+    var pad = $('pad');
+    pad.innerHTML = '';
+    ROWS.forEach(function (row) {
+      var d = document.createElement('div');
+      d.className = 'row ' + row.cls;
+      row.keys.forEach(function (key) {
+        var b = document.createElement('button');
+        b.className = 'key ' + (key.c || '');
+        b.dataset.k = key.k;
+        b.type = 'button';
+        b.innerHTML = '<span class="sfx">' + (key.s || '&nbsp;') + '</span>' +
+                      '<span class="lbl' + ((key.l.length > 3) ? ' sm' : '') + '">' + key.l + '</span>';
+        b.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          if (S.shift && !key.s) S.shift = false;
+          if (S.alpha && !key.a) S.alpha = false;
+          key.f();
+          save();
+        });
+        d.appendChild(b);
+      });
+      pad.appendChild(d);
+    });
+  }
+
+  /* ------------------------- actions ------------------------- */
+  function letter(L) {
+    if (S.stoPending) {
+      S.stoPending = false;
+      S.vars[L] = currentValue();
+      toast('STO ' + L + ' = ' + Calc.fmt(S.vars[L]));
+      render(); return;
+    }
+    if (S.rclPending) { S.rclPending = false; insert(L); render(); return; }
+    insert(L);
+  }
+  function insertFrac() {
+    var t = '()/()';
+    insert(t);
+    // move caret inside the first numerator
+    S.caret -= (t.length - 1);
+    render();
+  }
+  function equals() {
+    if (!S.expr.trim()) { toast('اكتب عملية الأول'); return; }
+    try {
+      var v = evaluateNow();
+      S.ans = v;
+      S.lastShown = resultText(v);
+      S.solved = true;
+      S.history.unshift({ e: S.expr, v: v });
+      if (S.history.length > 30) S.history.pop();
+      S.histPos = -1;
+      S.caption = '';
+      render();
+      if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+    } catch (err) {
+      S.lastShown = 'Syntax ERROR';
+      S.solved = true;
+      render();
+      toast(err && err.message ? err.message : 'خطأ');
+    }
+  }
+  function sdc() {
+    var v = currentValue();
+    S.disp = (S.disp + 1) % 3;
+    S.lastShown = resultText(v);
+    S.solved = true;
+    render();
+    var names = ['عرض عشري', 'كسر غير فعلي d/c', 'كسر مختلط a b/c'];
+    toast(names[S.disp]);
+  }
+  function memOp(sign) {
+    var v = currentValue();
+    S.mem += sign * v;
+    toast('M = ' + Calc.fmt(S.mem));
+    render();
+  }
+  function storeVar() {
+    toast('اضغط A أو B أو C أو D أو X أو Y أو M للتخزين');
+    S.stoPending = true;
+  }
+  function recallVar() {
+    toast('RCL: اضغط حرف لعرض قيمته');
+    S.rclPending = true;
+  }
+  function histNav(dir) {
+    if (!S.history.length) { toast('مفيش عمليات سابقة'); return; }
+    if (S.histPos === -1) S.histPos = 0;
+    else S.histPos = Math.min(S.history.length - 1, Math.max(0, S.histPos - dir));
+    var h = S.history[S.histPos];
+    S.expr = h.e; S.caret = S.expr.length; S.solved = false; S.lastShown = '';
+    render();
+  }
+  function allOff() {
+    S.expr = ''; S.caret = 0; S.solved = false; S.caption = ''; S.lastShown = ''; S.disp = 0; S.eng = false;
+    render(); save();
+  }
+
+  /* ------------------------- sheets ------------------------- */
+  var sheetOpen = false;
+  function openSheet(title, build) {
+    $('sheetTitle').textContent = title;
+    var body = $('sheetBody');
+    body.innerHTML = '';
+    build(body);
+    $('sheet').classList.add('open');
+    sheetOpen = true;
+    try { history.pushState({ sheet: 1 }, ''); } catch (e) {}
+  }
+  function closeSheet(push) {
+    if (!sheetOpen) return;
+    $('sheet').classList.remove('open');
+    sheetOpen = false;
+    if (push !== false) { try { history.back(); } catch (e) {} }
+  }
+  $('sheetClose').addEventListener('click', function () { closeSheet(true); });
+  $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(true); });
+  window.addEventListener('popstate', function () {
+    if (sheetOpen) { $('sheet').classList.remove('open'); sheetOpen = false; }
+  });
+
+  function openConstants() {
+    openSheet('الثوابت العلمية (40)', function (body) {
+      var hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = 'اضغط على أي ثابت لإدخال قيمته في العملية.';
+      body.appendChild(hint);
+      Calc.CONSTANTS.forEach(function (c) {
+        var it = document.createElement('div');
+        it.className = 'item';
+        it.innerHTML = '<span class="n">' + String(c.n).padStart(2, '0') + '</span>' +
+          '<span class="sym">' + c.sym + '</span>' +
+          '<span class="ar">' + c.ar + '</span>' +
+          '<span class="val">' + Calc.fmt(c.v) + ' <span class="unit">' + c.u + '</span></span>';
+        it.addEventListener('click', function () {
+          closeSheet(true);
+          insert(Calc.fmt(c.v));
+          toast(c.sym + ' = ' + Calc.fmt(c.v) + ' ' + c.u);
+        });
+        body.appendChild(it);
+      });
+    });
+  }
+
+  function openConversions() {
+    openSheet('تحويلات الوحدات (40)', function (body) {
+      var v = currentValue();
+      var hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = 'القيمة الحالية: ' + Calc.fmt(v) + ' — اضغط على التحويل لتطبيقه عليها.';
+      body.appendChild(hint);
+      Calc.CONVERSIONS.forEach(function (c, i) {
+        var it = document.createElement('div');
+        it.className = 'item';
+        it.innerHTML = '<span class="n">' + String(c.n).padStart(2, '0') + '</span>' +
+          '<span class="sym">' + c.unit + '</span>' +
+          '<span class="ar">' + c.ar + '</span>' +
+          '<span class="val">' + (c.fn ? 'صيغة' : '× ' + Calc.fmt(c.f, 10)) + '</span>';
+        it.addEventListener('click', function () {
+          var base = currentValue();
+          var out;
+          try { out = Calc.applyConversion(i, base); } catch (e) { toast('خطأ في التحويل'); return; }
+          closeSheet(true);
+          S.ans = out;
+          S.expr = '';
+          S.caret = 0;
+          S.solved = true;
+          S.lastShown = Calc.fmt(out);
+          S.caption = Calc.fmt(base) + ' ' + c.unit.replace('→', ' ← ') + ' = ' + Calc.fmt(out);
+          S.disp = 0;
+          render();
+          save();
+        });
+        body.appendChild(it);
+      });
+    });
+  }
+
+  function openClear() {
+    openSheet('مسح / تصفير', function (body) {
+      var hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = 'اختار اللي عايز تمسحه.';
+      body.appendChild(hint);
+      var row = document.createElement('div');
+      row.className = 'btnrow';
+      var b1 = document.createElement('button');
+      b1.textContent = 'مسح العملية';
+      b1.onclick = function () { allOff(); closeSheet(true); toast('تم مسح العملية'); };
+      var b2 = document.createElement('button');
+      b2.textContent = 'مسح الذاكرة M';
+      b2.onclick = function () { S.mem = 0; S.vars = {}; closeSheet(true); render(); save(); toast('تم مسح الذاكرة'); };
+      var b3 = document.createElement('button');
+      b3.className = 'danger';
+      b3.textContent = 'ضبط المصنع';
+      b3.onclick = function () {
+        S.mem = 0; S.vars = {}; S.ans = 0; S.history = []; S.angle = 'DEG'; S.disp = 0; S.eng = false;
+        allOff(); closeSheet(true); save(); toast('تمت إعادة الضبط');
+      };
+      row.appendChild(b1); row.appendChild(b2); row.appendChild(b3);
+      body.appendChild(row);
+      var hint2 = document.createElement('div');
+      hint2.className = 'hint';
+      hint2.innerHTML = 'الثوابت: SHIFT ثم 7 &nbsp;·&nbsp; التحويلات: SHIFT ثم 8 &nbsp;·&nbsp; المسح: SHIFT ثم 9<br>' +
+        'S⇔D يحوّل الناتج بين العشري والكسر غير الفعلي والكسر المختلط.';
+      body.appendChild(hint2);
+    });
+  }
+
+  function openSettings() {
+    openSheet('الإعدادات', function (body) {
+      var hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = 'وحدات الزوايا وعرض النتيجة.';
+      body.appendChild(hint);
+      var row1 = document.createElement('div');
+      row1.className = 'btnrow';
+      var bD = document.createElement('button');
+      bD.textContent = 'DEG درجات' + (S.angle === 'DEG' ? ' ✓' : '');
+      bD.onclick = function () { S.angle = 'DEG'; render(); save(); closeSheet(true); toast('الوضع: درجات'); };
+      var bR = document.createElement('button');
+      bR.textContent = 'RAD راديان' + (S.angle === 'RAD' ? ' ✓' : '');
+      bR.onclick = function () { S.angle = 'RAD'; render(); save(); closeSheet(true); toast('الوضع: راديان'); };
+      row1.appendChild(bD); row1.appendChild(bR);
+      body.appendChild(row1);
+
+      var row2 = document.createElement('div');
+      row2.className = 'btnrow';
+      var names = ['عشري', 'كسر d/c', 'كسر مختلط'];
+      names.forEach(function (nm, i) {
+        var b = document.createElement('button');
+        b.textContent = nm + (S.disp === i ? ' ✓' : '');
+        b.onclick = function () { S.disp = i; S.solved = false; render(); save(); closeSheet(true); toast('العرض: ' + nm); };
+        row2.appendChild(b);
+      });
+      body.appendChild(row2);
+
+      var row3 = document.createElement('div');
+      row3.className = 'btnrow';
+      var bC = document.createElement('button');
+      bC.textContent = 'الثوابت العلمية';
+      bC.onclick = function () { closeSheet(true); setTimeout(openConstants, 120); };
+      var bV = document.createElement('button');
+      bV.textContent = 'تحويلات الوحدات';
+      bV.onclick = function () { closeSheet(true); setTimeout(openConversions, 120); };
+      row3.appendChild(bC); row3.appendChild(bV);
+      body.appendChild(row3);
+    });
+  }
+
+  function openAbout() {
+    openSheet('عن التطبيق', function (body) {
+      var d = document.createElement('div');
+      d.className = 'hint';
+      d.innerHTML = 'آلة حاسبة علمية على غرار Casio fx-991ES PLUS — 40 ثابت علمي و40 تحويل وحدات.<br>' +
+        'بتشتغل أوفلاين بعد أول تحميل، وبتفضل فاكرة آخر عملية والذاكرة.<br><br>' +
+        'عمرو محمد — 01067763081<br>© 2026';
+      body.appendChild(d);
+    });
+  }
+
+  /* ------------------------- install prompt ------------------------- */
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    $('installBtn').classList.add('show');
+  });
+  $('aboutBtn').addEventListener('click', function () { openAbout(); });
+  $('installBtn').addEventListener('click', function () {
+    if (!deferredPrompt) { toast('من قائمة المتصفح: إضافة إلى الشاشة الرئيسية'); return; }
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function (r) {
+      if (r.outcome === 'accepted') $('installBtn').classList.remove('show');
+      deferredPrompt = null;
+    });
+  });
+  window.addEventListener('appinstalled', function () { $('installBtn').classList.remove('show'); });
+
+  /* ------------------------- keyboard (desktop bonus) ------------------------- */
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === '=') { equals(); e.preventDefault(); return; }
+    if (e.key === 'Backspace') { backspace(); e.preventDefault(); return; }
+    if (e.key === 'Escape') { allOff(); return; }
+    if (/^[0-9.+\-*/^()!%]$/.test(e.key)) {
+      var map = { '*': '×', '/': '÷' };
+      insert(map[e.key] || e.key);
+      e.preventDefault();
+    }
+  });
+
+  /* ------------------------- service worker ------------------------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
+  /* ------------------------- boot ------------------------- */
+  load();
+  buildPad();
+  render();
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+})();
+</script>
+</body>
+</html>
